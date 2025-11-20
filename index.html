@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <title>Velena — Магазин</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    body{font-family:Arial, sans-serif;margin:0;background:#f5f5f5;color:#222}
+    header{background:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #ddd}
+    .logo{font-size:22px;color:#e05530;font-weight:700}
+    nav a{margin-right:12px;text-decoration:none;color:#333}
+    .btn{background:#e05530;color:#fff;border:none;padding:8px 12px;border-radius:4px;cursor:pointer}
+
+    .hero{background:#ffe7df;padding:40px;text-align:center}
+
+    .container{padding:18px}
+    .controls{display:flex;gap:10px;align-items:center;margin-bottom:12px}
+    .search, select{padding:8px;border:1px solid #ccc;border-radius:4px}
+
+    .products{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px}
+
+    .card{background:#fff;padding:10px;border:1px solid #e6e6e6;border-radius:6px;text-align:center}
+    .card img{
+      width:100%;
+      height:180px;
+      object-fit:cover;
+      border-radius:6px;
+      margin-bottom:8px;
+    }
+    .price{color:#e05530;font-weight:700}
+
+    #cartBox{position:fixed;right:18px;top:78px;width:260px;background:#fff;border:1px solid #ccc;padding:10px;border-radius:6px;display:none;box-shadow:0 6px 18px rgba(0,0,0,0.08)}
+
+    #feedbackModal{position:fixed;inset:0;background:rgba(0,0,0,0.4);display:none;justify-content:center;align-items:center}
+    #feedbackForm{background:#fff;padding:18px;border-radius:6px;width:320px;box-shadow:0 8px 20px rgba(0,0,0,0.12)}
+    input,textarea{width:100%;padding:8px;margin-bottom:8px;border:1px solid #ccc;border-radius:4px}
+
+    footer{padding:12px;text-align:center;color:#666;font-size:14px;margin-top:26px}
+
+    @media(max-width:600px){
+      .controls{flex-direction:column;align-items:stretch}
+      .hero{padding:24px}
+      #cartBox{width:90%;right:5%;top:70px}
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Velena</div>
+
+  <nav>
+    <a href="#">Главная</a>
+    <a href="#catalog">Каталог</a>
+    <a href="#" id="openFeedbackLink">Контакты</a>
+  </nav>
+
+  <button class="btn" id="cartBtn">Корзина</button>
+</header>
+
+<section class="hero">
+  <h1>Добро пожаловать в Velena</h1>
+</section>
+
+<div class="container" id="catalog">
+  <h2>Каталог</h2>
+
+  <div class="controls">
+    <input id="searchInput" class="search" placeholder="Поиск товара..." />
+    <select id="categoryFilter">
+      <option value="all">Все категории</option>
+      <option value="toner">Тонеры</option>
+      <option value="foam">Пенки</option>
+      <option value="cream">Крема</option>
+      <option value="cream">Сыворотка</option>
+
+    </select>
+  </div>
+
+  <div class="products" id="productList"></div>
+</div>
+
+<div id="cartBox">
+  <h3>Корзина</h3>
+  <div id="cartItems" style="min-height:40px;font-size:14px"></div>
+  <div style="margin-top:8px">Итого: <strong id="cartTotal">0 тг</strong></div>
+  <div style="margin-top:10px;display:flex;gap:8px">
+    <button class="btn" id="closeCart">Закрыть</button>
+    <button class="btn" id="clearCart" style="background:#777">Очистить</button>
+  </div>
+</div>
+
+<div id="feedbackModal">
+  <div id="feedbackForm">
+    <h3>Обратная связь</h3>
+
+    <input id="fbName" placeholder="Имя" />
+    <input id="fbEmail" placeholder="Email" />
+    <textarea id="fbMsg" rows="4" placeholder="Сообщение"></textarea>
+
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button class="btn" id="sendBtn">Отправить</button>
+      <button class="btn" id="closeFeedback" style="background:#777">Отменить</button>
+    </div>
+  </div>
+</div>
+
+<footer>
+  © Velena
+</footer>
+
+<script>
+const products = [
+  { id:1, name: "Round Lab Пенка для умывания лица успокаивающая с экстрактом", price: 12000, category: "foam",  img:" https://ir-3.ozone.ru/s3/multimedia-1-5/wc1000/8081916881.jpg " },
+  { id:2, name: "Round Lab Увлажняющий тонер для лица с березовым соком и витамином С.", price: 25000, category: "toner", img:"  https://ir-3.ozone.ru/s3/multimedia-1-0/wc1000/7941688596.jpg  " },
+  { id:3, name: "Round Lab Питательный крем для лица от морщин с соевыми бобами.", price: 14000, category: "cream", img:"  https://ir-3.ozone.ru/s3/multimedia-1-p/wc1000/8008541845.jpg  " },
+  { id:4, name: "Round Lab Сыворотка для лица увлажняющая с витамином С", price: 13500, category: "cream", img:"https://ir-3.ozone.ru/s3/multimedia-1-x/wc1000/8081180709.jpg" },
+  { id:5, name: "Round Lab Лосьон для лица для интенсивного увлажнения кожи с морской водой", price: 12500, category: "foam",  img:"https://ir-3.ozone.ru/s3/multimedia-1-0/wc1000/7226540208.jpg" }
+  
+];
+
+ const productList = document.getElementById('productList');
+function showProducts(list){
+  productList.innerHTML = '';
+  if(list.length === 0){
+    productList.innerHTML = '<p style="color:#666">Товары не найдены.</p>';
+    return;
+  }
+
+  list.forEach(p => {
+    const div = document.createElement('div');
+    div.className = 'card';
+    div.innerHTML = `
+      <img src="${p.img}" alt="${p.name}">
+      <h4>${p.name}</h4>
+      <div class="price">${p.price} тг</div>
+      <button class="btn addBtn" data-id="${p.id}">В корзину</button>
+    `;
+    productList.appendChild(div);
+  });
+}
+
+showProducts(products);
+
+let cart = [];
+
+function addToCart(id){
+  const item = cart.find(x => x.id === id);
+  if(item) item.qty++;
+  else cart.push({id:id, qty:1});
+  updateCartUI();
+}
+
+function removeFromCart(id){
+  cart = cart.filter(x => x.id !== id);
+  updateCartUI();
+}
+
+function changeQty(id, plus){
+  const item = cart.find(x => x.id === id);
+  if(!item) return;
+  item.qty += plus;
+  if(item.qty <= 0) removeFromCart(id);
+  updateCartUI();
+}
+
+function updateCartUI(){
+  const cartItems = document.getElementById('cartItems');
+  const cartTotal = document.getElementById('cartTotal');
+
+  if(cart.length === 0){
+    cartItems.innerHTML = '<div style="color:#777">Пусто</div>';
+    cartTotal.textContent = '0 тг';
+    return;
+  }
+
+  let html = '';
+  let total = 0;
+
+  cart.forEach(item => {
+    const p = products.find(x => x.id === item.id);
+    const sum = p.price * item.qty;
+    total += sum;
+
+    html += `
+      <div style="padding:6px 0;border-bottom:1px dashed #eee">
+        <b>${p.name}</b><br>
+        ${p.price} тг × ${item.qty} = ${sum} тг<br>
+        <button onclick="changeQty(${item.id},1)">+</button>
+        <button onclick="changeQty(${item.id},-1)">−</button>
+        <button onclick="removeFromCart(${item.id})">Удалить</button>
+      </div>
+    `;
+  });
+
+  cartItems.innerHTML = html;
+  cartTotal.textContent = total + " тг";
+}
+
+document.body.addEventListener("click", e=>{
+  if(e.target.classList.contains("addBtn")){
+    addToCart( Number(e.target.dataset.id) );
+    alert("Добавлено в корзину");
+  }
+});
+
+document.getElementById("cartBtn").onclick = ()=>{ cartBox.style.display="block"; };
+document.getElementById("closeCart").onclick = ()=>{ cartBox.style.display="none"; };
+document.getElementById("clearCart").onclick = ()=>{ cart=[]; updateCartUI(); };
+
+document.getElementById("searchInput").addEventListener("input", filterProducts);
+document.getElementById("categoryFilter").addEventListener("change", filterProducts);
+
+function filterProducts(){
+  const t = searchInput.value.toLowerCase();
+  const cat = categoryFilter.value;
+
+  let list = products.filter(p => 
+    (cat === "all" || p.category === cat) &&
+    p.name.toLowerCase().includes(t)
+  );
+
+  showProducts(list);
+}
+
+const feedbackModal = document.getElementById("feedbackModal");
+
+document.getElementById("openFeedbackLink").onclick = e=>{
+  e.preventDefault();
+  feedbackModal.style.display = "flex";
+};
+
+document.getElementById("closeFeedback").onclick = ()=>{
+  feedbackModal.style.display = "none";
+};
+
+document.getElementById("sendBtn").onclick = ()=>{
+  let name = fbName.value.trim();
+  let email = fbEmail.value.trim();
+  let msg = fbMsg.value.trim();
+
+  if(!name || !email || !msg){
+    alert("Заполните все поля");
+    return;
+  }
+
+  alert("Спасибо, " + name + "! Ваше сообщение отправлено.");
+  fbName.value = fbEmail.value = fbMsg.value = "";
+  feedbackModal.style.display = "none";
+};
+</script>
+
+</body>
+</html>
